@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <title>Day Blocks</title>
+  <!-- Home screen / app-like behavior -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Day Blocks">
+  <meta name="theme-color" content="#F3F0E8">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Crect width='180' height='180' rx='36' fill='%23F3F0E8'/%3E%3Crect x='10' y='10' width='78' height='78' rx='12' fill='%23C97A2B'/%3E%3Crect x='92' y='10' width='78' height='78' rx='12' fill='%232F8F73'/%3E%3Crect x='10' y='92' width='78' height='78' rx='12' fill='%236B5CA5'/%3E%3Crect x='92' y='92' width='78' height='78' rx='12' fill='%232B3A67'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Crect width='180' height='180' rx='36' fill='%23F3F0E8'/%3E%3Crect x='10' y='10' width='78' height='78' rx='12' fill='%23C97A2B'/%3E%3Crect x='92' y='10' width='78' height='78' rx='12' fill='%232F8F73'/%3E%3Crect x='10' y='92' width='78' height='78' rx='12' fill='%236B5CA5'/%3E%3Crect x='92' y='92' width='78' height='78' rx='12' fill='%232B3A67'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap">
+  <style>
+  :root {
+    --bg: #F3F0E8;
+    --card: #FFFEFB;
+    --border: #E4E0D4;
+    --ink: #2A2822;
+    --ink-soft: #6E6A5C;
+    --ink-faint: #9A9484;
+    --danger: #B23B3B;
+    --track: #EDEBE3;
+    --track-border: #D8D4C8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    font-family: 'Inter', sans-serif;
+    color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  #app { max-width: 620px; margin: 0 auto; padding: 28px 18px 60px; }
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-faint);
+    letter-spacing: 1px;
+  }
+  h1 {
+    margin: 4px 0 8px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 30px;
+  }
+  .overall-track {
+    display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--track);
+  }
+  .overall-seg { height: 100%; transition: width .3s ease; }
+  .overall-caption {
+    margin-top: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink-soft);
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 2px #00000008;
+  }
+  .card-head { display: flex; align-items: center; gap: 14px; }
+  .card-head-text { flex: 1; min-width: 0; }
+  .collapse-btn {
+    flex-shrink: 0; border: 1px solid var(--track-border); background: #FBFAF6;
+    width: 30px; height: 30px; border-radius: 8px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; color: var(--ink-soft); transition: transform .2s ease;
+  }
+  .collapse-btn:active { background: var(--track); }
+  .collapse-btn .chev { display: inline-block; transition: transform .2s ease; }
+  .card.collapsed .collapse-btn .chev { transform: rotate(-90deg); }
+  .card-body { overflow: hidden; }
+  .card.collapsed .card-body { display: none; }
+  .focus-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 18px; }
+  .focus-chip {
+    border: 1px solid var(--track-border); background: #FBFAF6; border-radius: 999px;
+    padding: 5px 12px; font-family: 'Inter', sans-serif; font-size: 12.5px; cursor: pointer;
+    color: var(--ink-soft); display: flex; align-items: center; gap: 6px;
+  }
+  .focus-chip .dot { width: 7px; height: 7px; border-radius: 999px; flex-shrink: 0; }
+  .focus-chip.showall { color: var(--ink); font-weight: 500; }
+  .block-title-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .block-title {
+    margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 19px;
+  }
+  .block-range { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink-faint); }
+  .block-stats { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; color: var(--ink-soft); margin-top: 2px; }
+  .block-stats.over { color: var(--danger); }
+
+  .timebar-wrap { margin-top: 14px; }
+  .timebar-track {
+    position: relative; height: 18px; border-radius: 6px; background: var(--track);
+    border: 1px solid var(--track-border); overflow: hidden;
+  }
+  .tick { position: absolute; top: 0; bottom: 0; width: 1px; background: #00000018; z-index: 3; }
+  .seg { position: absolute; top: 0; bottom: 0; border-right: 1px solid #ffffff55; }
+  .timebar-labels { display: flex; justify-content: space-between; margin-top: 4px; }
+  .timebar-labels span { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--ink-faint); }
+  .overflow-note { margin-top: 4px; font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: var(--danger); font-weight: 500; }
+
+  .tasklist { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; min-height: 4px; }
+  .empty-note { font-size: 13px; color: #B0AA98; font-style: italic; }
+  .task-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; }
+  .task-row.done { background: #F5F3EC; }
+  .task-row input[type=checkbox] { cursor: pointer; width: 16px; height: 16px; flex-shrink: 0; }
+  .task-name { flex: 1; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .task-name.done { color: #A9A492; text-decoration: line-through; }
+  .cat-chip { display: flex; align-items: center; font-size: 11.5px; font-weight: 500; padding: 2px 9px; border-radius: 999px; flex-shrink: 0; white-space: nowrap; }
+  .cat-dot { display: inline-block; width: 8px; height: 8px; border-radius: 999px; margin-right: 6px; flex-shrink: 0; }
+  .task-time { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; color: var(--ink-soft); width: 48px; text-align: right; flex-shrink: 0; }
+  .del-btn { border: none; background: transparent; color: #B0AA98; cursor: pointer; font-size: 15px; line-height: 1; padding: 2px 4px; flex-shrink: 0; }
+
+  .add-form { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--track-border); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .add-form input[type=text], .add-form select {
+    padding: 7px 10px; border-radius: 7px; border: 1px solid var(--track-border);
+    font-family: 'Inter', sans-serif; font-size: 13.5px; background: #FBFAF6; outline: none;
+  }
+  .add-form input[type=text] { flex: 1 1 150px; min-width: 110px; }
+  .add-form select { font-size: 13px; color: var(--ink); }
+  .add-form input[type=number] {
+    width: 44px; padding: 7px 6px; border-radius: 7px; border: 1px solid var(--track-border);
+    font-family: 'IBM Plex Mono', monospace; font-size: 13px; text-align: center; background: #FBFAF6;
+  }
+  .btn-add {
+    padding: 7px 14px; border-radius: 7px; border: none; color: #FFFDF8;
+    font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 13.5px; cursor: pointer;
+  }
+  .newcat-row { display: none; gap: 4px; }
+  .newcat-row.show { display: flex; }
+  .newcat-row input { width: 110px; padding: 7px 8px; border-radius: 7px; border: 1px solid var(--track-border); font-family: 'Inter', sans-serif; font-size: 13px; }
+  .newcat-ok { padding: 7px 10px; border-radius: 7px; border: none; background: #33312B; color: #F5F3EC; font-size: 13px; cursor: pointer; }
+  .newcat-cancel { padding: 7px 9px; border-radius: 7px; border: 1px solid var(--track-border); background: transparent; font-size: 13px; cursor: pointer; }
+
+  .install-hint {
+    margin-top: 26px; padding: 12px 14px; border-radius: 10px; background: #E9E6DB;
+    font-size: 12.5px; color: var(--ink-soft); line-height: 1.5;
+  }
+  .install-hint b { color: var(--ink); }
+</style>
+ </head>
+ <body>
+  <div id="app"></div>
+  <script>
+(function () {
+  var BLOCKS = [
+    { id: "morning", label: "Morning", range: "06:00 – 12:00", color: "#C97A2B" },
+    { id: "afternoon", label: "Afternoon", range: "12:00 – 18:00", color: "#2F8F73" },
+    { id: "evening", label: "Evening", range: "18:00 – 24:00", color: "#6B5CA5" },
+    { id: "night", label: "Night", range: "00:00 – 06:00", color: "#2B3A67" }
+  ];
+  var CUSTOM_PALETTE = ["#6B8E23", "#B08900", "#8657A3", "#C1666B", "#4C6E5D", "#A65E2E", "#4E6D8C", "#A34B78"];
+  var BLOCK_MIN = 360;
+  var STORAGE_KEY = "day-blocks-v1";
+
+  var state = {
+    categories: [{ name: "Study", color: "#3D5A80" }, { name: "Health", color: "#9A3B3B" }],
+    tasksByBlock: { morning: [], afternoon: [], evening: [], night: [] },
+    collapsed: { morning: false, afternoon: false, evening: false, night: false }
+  };
+
+  function applyCollapsed() {
+    BLOCKS.forEach(function (b) {
+      var card = document.getElementById("card-" + b.id);
+      if (card) card.classList.toggle("collapsed", !!state.collapsed[b.id]);
+    });
+  }
+
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function fmtMin(total) {
+    var h = Math.floor(total / 60), m = total % 60;
+    if (h === 0) return m + "m";
+    if (m === 0) return h + "h";
+    return h + "h " + m + "m";
+  }
+  function catColor(name) {
+    var c = state.categories.filter(function (c) { return c.name === name; })[0];
+    return c ? c.color : "#888";
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  var app = document.getElementById("app");
+
+  function buildShell() {
+    var html = "";
+    html += '<div class="eyebrow">THE DAY IN FOUR SIX-HOUR BLOCKS</div>';
+    html += '<h1>Day Blocks</h1>';
+    html += '<div class="overall-track" id="overall-track"></div>';
+    html += '<div class="overall-caption" id="overall-caption"></div>';
+
+    html += '<div class="focus-row">';
+    html += '  <button class="focus-chip showall" data-action="showall">Show all</button>';
+    BLOCKS.forEach(function (b) {
+      html += '  <button class="focus-chip" data-action="focus" data-block="' + b.id + '"><span class="dot" style="background:' + b.color + '"></span>Only ' + b.label + '</button>';
+    });
+    html += '</div>';
+
+    BLOCKS.forEach(function (b) {
+      html += '<div class="card" id="card-' + b.id + '">';
+      html += '  <div class="card-head">';
+      html += '    <svg width="52" height="52" viewBox="0 0 52 52" style="flex-shrink:0">';
+      html += '      <circle cx="26" cy="26" r="20" fill="none" stroke="#00000014" stroke-width="5"/>';
+      html += '      <circle id="ring-' + b.id + '" cx="26" cy="26" r="20" fill="none" stroke="' + b.color + '" stroke-width="5" stroke-linecap="round" transform="rotate(-90 26 26)"/>';
+      html += '    </svg>';
+      html += '    <div class="card-head-text">';
+      html += '      <div class="block-title-row"><h3 class="block-title">' + b.label + '</h3><span class="block-range">' + b.range + '</span></div>';
+      html += '      <div class="block-stats" id="stats-' + b.id + '"></div>';
+      html += '    </div>';
+      html += '    <button class="collapse-btn" data-action="collapse" data-block="' + b.id + '" aria-label="Toggle ' + b.label + ' section"><span class="chev">▾</span></button>';
+      html += '  </div>';
+      html += '  <div class="card-body" id="body-' + b.id + '">';
+      html += '  <div class="timebar-wrap">';
+      html += '    <div class="timebar-track" id="timebar-' + b.id + '"></div>';
+      html += '    <div class="timebar-labels"><span>0h</span><span>6h</span></div>';
+      html += '    <div class="overflow-note" id="overflow-' + b.id + '"></div>';
+      html += '  </div>';
+      html += '  <div class="tasklist" id="tasklist-' + b.id + '" data-block="' + b.id + '"></div>';
+      html += '  <div class="add-form">';
+      html += '    <input type="text" id="name-' + b.id + '" placeholder="Task name" />';
+      html += '    <select id="cat-' + b.id + '" data-block="' + b.id + '"></select>';
+      html += '    <div class="newcat-row" id="newcatrow-' + b.id + '">';
+      html += '      <input type="text" id="newcat-' + b.id + '" placeholder="Category name" />';
+      html += '      <button class="newcat-ok" data-action="catok" data-block="' + b.id + '">✓</button>';
+      html += '      <button class="newcat-cancel" data-action="catcancel" data-block="' + b.id + '">×</button>';
+      html += '    </div>';
+      html += '    <input type="number" min="0" id="hours-' + b.id + '" placeholder="h" />';
+      html += '    <input type="number" min="0" max="59" id="minutes-' + b.id + '" placeholder="m" />';
+      html += '    <button class="btn-add" style="background:' + b.color + '" data-action="add" data-block="' + b.id + '">Add task</button>';
+      html += '  </div>';
+      html += '  </div>';
+      html += '</div>';
+    });
+
+    html += '<div class="install-hint">📱 <b>Add to your home screen:</b> open this page in Safari or Chrome (use the share/open-in-browser button above), then choose <b>Add to Home Screen</b> from the browser menu.</div>';
+
+    app.innerHTML = html;
+    BLOCKS.forEach(function (b) { refreshCategorySelect(b.id); });
+  }
+
+  function refreshCategorySelect(blockId, selected) {
+    var sel = document.getElementById("cat-" + blockId);
+    var current = selected || sel.value || (state.categories[0] && state.categories[0].name);
+    var html = "";
+    state.categories.forEach(function (c) {
+      html += '<option value="' + esc(c.name) + '">' + esc(c.name) + '</option>';
+    });
+    html += '<option value="__new__">+ New category…</option>';
+    sel.innerHTML = html;
+    if (state.categories.some(function (c) { return c.name === current; })) sel.value = current;
+  }
+
+  function renderAll() {
+    var dayTotal = 0;
+    BLOCKS.forEach(function (b) {
+      var tasks = state.tasksByBlock[b.id];
+      var total = tasks.reduce(function (s, t) { return s + t.minutes; }, 0);
+      dayTotal += total;
+      var pct = Math.min(total / BLOCK_MIN, 1);
+      var overflow = total > BLOCK_MIN;
+
+      var r = 20, c = 2 * Math.PI * r;
+      var ring = document.getElementById("ring-" + b.id);
+      ring.setAttribute("stroke-dasharray", (pct * c) + " " + (c - pct * c));
+      ring.setAttribute("stroke", overflow ? "#B23B3B" : b.color);
+
+      var statsEl = document.getElementById("stats-" + b.id);
+      statsEl.textContent = fmtMin(total) + " / 6h planned";
+      statsEl.className = "block-stats" + (overflow ? " over" : "");
+
+      var barHtml = "";
+      [1, 2, 3, 4, 5].forEach(function (h) {
+        barHtml += '<div class="tick" style="left:' + (h / 6 * 100) + '%"></div>';
+      });
+      var cursor = 0;
+      tasks.forEach(function (t) {
+        var startPct = (cursor / BLOCK_MIN) * 100;
+        var widthMin = Math.min(t.minutes, Math.max(BLOCK_MIN - cursor, 0));
+        var widthPct = (widthMin / BLOCK_MIN) * 100;
+        cursor += t.minutes;
+        if (widthPct > 0) {
+          barHtml += '<div class="seg" style="left:' + startPct + '%;width:' + widthPct + '%;background:' + catColor(t.category) + ';opacity:' + (t.done ? 0.35 : 0.92) + '" title="' + esc(t.name) + ' · ' + fmtMin(t.minutes) + '"></div>';
+        }
+      });
+      document.getElementById("timebar-" + b.id).innerHTML = barHtml;
+
+      var overflowMin = Math.max(0, total - BLOCK_MIN);
+      document.getElementById("overflow-" + b.id).textContent = overflowMin > 0 ? "+" + fmtMin(overflowMin) + " over this block's 6h capacity" : "";
+
+      var listHtml = "";
+      if (tasks.length === 0) {
+        listHtml = '<div class="empty-note">No tasks yet in this block.</div>';
+      } else {
+        tasks.forEach(function (t) {
+          listHtml += '<div class="task-row' + (t.done ? " done" : "") + '">';
+          listHtml += '  <input type="checkbox" ' + (t.done ? "checked" : "") + ' data-action="toggle" data-block="' + b.id + '" data-task="' + t.id + '" />';
+          listHtml += '  <span class="task-name' + (t.done ? " done" : "") + '">' + esc(t.name) + '</span>';
+          listHtml += '  <span class="cat-chip" style="background:' + catColor(t.category) + '22;color:' + catColor(t.category) + '"><span class="cat-dot" style="background:' + catColor(t.category) + '"></span>' + esc(t.category) + '</span>';
+          listHtml += '  <span class="task-time">' + fmtMin(t.minutes) + '</span>';
+          listHtml += '  <button class="del-btn" data-action="delete" data-block="' + b.id + '" data-task="' + t.id + '">×</button>';
+          listHtml += '</div>';
+        });
+      }
+      document.getElementById("tasklist-" + b.id).innerHTML = listHtml;
+    });
+
+    var overallTrack = document.getElementById("overall-track");
+    var segHtml = "";
+    BLOCKS.forEach(function (b) {
+      var total = state.tasksByBlock[b.id].reduce(function (s, t) { return s + t.minutes; }, 0);
+      var w = (Math.min(total, BLOCK_MIN) / (BLOCK_MIN * 4)) * 100;
+      segHtml += '<div class="overall-seg" style="width:' + w + '%;background:' + b.color + '"></div>';
+    });
+    overallTrack.innerHTML = segHtml;
+    document.getElementById("overall-caption").textContent = fmtMin(dayTotal) + " planned across the day";
+  }
+
+  function addTask(blockId) {
+    var nameEl = document.getElementById("name-" + blockId);
+    var catEl = document.getElementById("cat-" + blockId);
+    var hEl = document.getElementById("hours-" + blockId);
+    var mEl = document.getElementById("minutes-" + blockId);
+    var name = nameEl.value.trim();
+    var h = parseInt(hEl.value || "0", 10) || 0;
+    var m = parseInt(mEl.value || "0", 10) || 0;
+    var total = h * 60 + m;
+    if (!name || total <= 0 || catEl.value === "__new__") return;
+    state.tasksByBlock[blockId].push({ id: uid(), name: name, category: catEl.value, minutes: total, done: false });
+    nameEl.value = ""; hEl.value = ""; mEl.value = "";
+    renderAll();
+    persist();
+  }
+
+  function addCategory(blockId, name) {
+    name = name.trim();
+    if (!name) return;
+    var exists = state.categories.some(function (c) { return c.name.toLowerCase() === name.toLowerCase(); });
+    if (!exists) {
+      var color = CUSTOM_PALETTE[state.categories.length % CUSTOM_PALETTE.length];
+      state.categories.push({ name: name, color: color });
+    }
+    BLOCKS.forEach(function (b) { refreshCategorySelect(b.id, b.id === blockId ? name : undefined); });
+    document.getElementById("newcatrow-" + blockId).classList.remove("show");
+    document.getElementById("cat-" + blockId).style.display = "";
+    document.getElementById("newcat-" + blockId).value = "";
+    persist();
+  }
+
+  function persist() {
+    try {
+      window.storage.set(STORAGE_KEY, JSON.stringify(state)).catch(function () {});
+    } catch (e) {}
+  }
+
+  async function load() {
+    try {
+      var res = await window.storage.get(STORAGE_KEY);
+      if (res && res.value) {
+        var data = JSON.parse(res.value);
+        if (data.categories) state.categories = data.categories;
+        if (data.tasksByBlock) state.tasksByBlock = data.tasksByBlock;
+        if (data.collapsed) state.collapsed = data.collapsed;
+      }
+    } catch (e) { /* no saved data yet */ }
+  }
+
+  // event delegation
+  app.addEventListener("click", function (e) {
+    var actEl = e.target.closest("[data-action]");
+    if (!actEl) return;
+    var action = actEl.getAttribute("data-action");
+    var blockId = actEl.getAttribute("data-block");
+    var taskId = actEl.getAttribute("data-task");
+
+    if (action === "add") addTask(blockId);
+    else if (action === "delete") {
+      state.tasksByBlock[blockId] = state.tasksByBlock[blockId].filter(function (t) { return t.id !== taskId; });
+      renderAll(); persist();
+    } else if (action === "catok") {
+      var val = document.getElementById("newcat-" + blockId).value;
+      addCategory(blockId, val);
+    } else if (action === "catcancel") {
+      document.getElementById("newcatrow-" + blockId).classList.remove("show");
+      document.getElementById("cat-" + blockId).style.display = "";
+      var selBack = document.getElementById("cat-" + blockId);
+      if (state.categories.length) selBack.value = state.categories[0].name;
+    } else if (action === "collapse") {
+      state.collapsed[blockId] = !state.collapsed[blockId];
+      applyCollapsed();
+      persist();
+    } else if (action === "focus") {
+      BLOCKS.forEach(function (b) { state.collapsed[b.id] = (b.id !== blockId); });
+      applyCollapsed();
+      persist();
+    } else if (action === "showall") {
+      BLOCKS.forEach(function (b) { state.collapsed[b.id] = false; });
+      applyCollapsed();
+      persist();
+    }
+  });
+
+  app.addEventListener("change", function (e) {
+    if (e.target.matches('input[type=checkbox][data-action="toggle"]')) {
+      var blockId = e.target.getAttribute("data-block");
+      var taskId = e.target.getAttribute("data-task");
+      var task = state.tasksByBlock[blockId].filter(function (t) { return t.id === taskId; })[0];
+      if (task) task.done = !task.done;
+      renderAll(); persist();
+    }
+    if (e.target.matches("select[data-block]") && e.target.value === "__new__") {
+      var bId = e.target.getAttribute("data-block");
+      document.getElementById("newcatrow-" + bId).classList.add("show");
+      e.target.style.display = "none";
+      document.getElementById("newcat-" + bId).focus();
+    }
+  });
+
+  app.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") return;
+    if (e.target.id && e.target.id.indexOf("name-") === 0) addTask(e.target.id.replace("name-", ""));
+    if (e.target.id && e.target.id.indexOf("newcat-") === 0) {
+      var bId = e.target.id.replace("newcat-", "");
+      addCategory(bId, e.target.value);
+    }
+  });
+
+  buildShell();
+  load().then(function () {
+    BLOCKS.forEach(function (b) { refreshCategorySelect(b.id); });
+    renderAll();
+    applyCollapsed();
+  });
+})();
+</script>
+ </body>
+</html>
